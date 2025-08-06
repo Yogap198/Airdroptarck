@@ -1,0 +1,105 @@
+import React, { useState } from "react"; import { Card, CardContent } from "@/components/ui/card"; import { Button } from "@/components/ui/button"; import { Input } from "@/components/ui/input"; import { Select, SelectTrigger, SelectContent, SelectItem } from "@/components/ui/select"; import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"; import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from "recharts";
+
+const categories = ["Quest", "Retro", "Depin", "Tesnet", "Paste", "Mini Apps", "Exchange", "Other"]; const statuses = { Regist: "bg-pink-200", Claim: "bg-yellow-200", Done: "bg-green-200", Skipped: "bg-gray-200", };
+
+const initialData = [];
+
+export default function AirdropTracker() { const [data, setData] = useState(initialData); const [filterMonth, setFilterMonth] = useState("");
+
+const handleAdd = () => { setData([ ...data, { project: "", category: "Quest", status: "Regist", date: "", wallet: "", source: "", reward: 0, cost: 0, note: "", }, ]); };
+
+const handleChange = (index, key, value) => { const updated = [...data]; updated[index][key] = key === "reward" || key === "cost" ? parseFloat(value || 0) : value; setData(updated); };
+
+const handleDelete = (index) => { const updated = [...data]; updated.splice(index, 1); setData(updated); };
+
+const filteredData = filterMonth ? data.filter((item) => item.date.startsWith(filterMonth)) : data;
+
+const monthlySummary = {}; filteredData.forEach(({ date, reward, cost }) => { const month = date.slice(0, 7); if (!monthlySummary[month]) monthlySummary[month] = { reward: 0, cost: 0 }; monthlySummary[month].reward += reward; monthlySummary[month].cost += cost; });
+
+const chartData = Object.entries(monthlySummary).map(([month, val]) => ({ month, Reward: val.reward, Cost: val.cost, }));
+
+const yearlySummary = Object.values(monthlySummary).reduce( (acc, val) => { acc.reward += val.reward; acc.cost += val.cost; return acc; }, { reward: 0, cost: 0 } );
+
+return ( <div className="p-4 space-y-4"> <h1 className="text-2xl font-bold">Airdrop Tracker Dashboard</h1>
+
+<div className="flex items-center gap-4">
+    <Input
+      type="month"
+      value={filterMonth}
+      onChange={(e) => setFilterMonth(e.target.value)}
+    />
+    <Button onClick={handleAdd}>Tambah Baris</Button>
+  </div>
+
+  <table className="w-full text-sm border mt-4">
+    <thead>
+      <tr className="bg-gray-100">
+        <th>Project</th><th>Kategori</th><th>Status</th><th>Date</th><th>Wallet</th>
+        <th>Source</th><th>Reward</th><th>Cost</th><th>Net</th><th>Note</th><th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {filteredData.map((row, i) => (
+        <tr key={i} className={statuses[row.status] + " text-center"}>
+          <td><Input value={row.project} onChange={(e) => handleChange(i, "project", e.target.value)} /></td>
+          <td>
+            <Select value={row.category} onValueChange={(val) => handleChange(i, "category", val)}>
+              <SelectTrigger>{row.category}</SelectTrigger>
+              <SelectContent>
+                {categories.map((cat) => (
+                  <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </td>
+          <td>
+            <Select value={row.status} onValueChange={(val) => handleChange(i, "status", val)}>
+              <SelectTrigger>{row.status}</SelectTrigger>
+              <SelectContent>
+                {Object.keys(statuses).map((status) => (
+                  <SelectItem key={status} value={status}>{status}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </td>
+          <td><Input type="date" value={row.date} onChange={(e) => handleChange(i, "date", e.target.value)} /></td>
+          <td><Input value={row.wallet} onChange={(e) => handleChange(i, "wallet", e.target.value)} /></td>
+          <td><Input value={row.source} onChange={(e) => handleChange(i, "source", e.target.value)} /></td>
+          <td><Input type="number" value={row.reward} onChange={(e) => handleChange(i, "reward", e.target.value)} /></td>
+          <td><Input type="number" value={row.cost} onChange={(e) => handleChange(i, "cost", e.target.value)} /></td>
+          <td>{(row.reward - row.cost).toFixed(2)}</td>
+          <td><Input value={row.note} onChange={(e) => handleChange(i, "note", e.target.value)} /></td>
+          <td><Button variant="destructive" onClick={() => handleDelete(i)}>Hapus</Button></td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  <Card>
+    <CardContent className="p-4">
+      <h2 className="font-bold text-lg mb-2">Grafik Reward vs Cost per Bulan</h2>
+      <ResponsiveContainer width="100%" height={300}>
+        <BarChart data={chartData}>
+          <XAxis dataKey="month" />
+          <YAxis />
+          <Tooltip />
+          <Legend />
+          <Bar dataKey="Reward" fill="#4ade80" />
+          <Bar dataKey="Cost" fill="#f87171" />
+        </BarChart>
+      </ResponsiveContainer>
+    </CardContent>
+  </Card>
+
+  <Card>
+    <CardContent className="p-4">
+      <h2 className="font-bold text-lg mb-2">Statistik Tahunan</h2>
+      <p>Total Reward: {yearlySummary.reward.toFixed(2)}</p>
+      <p>Total Cost: {yearlySummary.cost.toFixed(2)}</p>
+      <p>Total Net Income: {(yearlySummary.reward - yearlySummary.cost).toFixed(2)}</p>
+    </CardContent>
+  </Card>
+</div>
+
+); }
+
